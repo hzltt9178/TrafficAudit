@@ -1,0 +1,33 @@
+# Runtime & personal data (NEVER commit)
+traffic.db
+traffic.db-journal
+traffic.db-wal
+traffic.db-shm
+traffic.db.v1.bak
+daemon.log
+daemon.log.*
+config.json
+reports/
+
+# Build & packaging artifacts
+*.exe
+*.spec
+_pyi_build/
+_pyi_dist/
+build/
+dist/
+github_export/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
