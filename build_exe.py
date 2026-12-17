@@ -17,6 +17,19 @@ import struct
 import subprocess
 import sys
 
+
+def _configure_utf8_stdio() -> None:
+    """避免英文 Windows 环境下 stdout/stderr 默认 cp1252 导致打印中文时报 UnicodeEncodeError。"""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+_configure_utf8_stdio()
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_PATH = os.path.join(BASE_DIR, "app.ico")
 BUILD_DIR = os.path.join(BASE_DIR, "_pyi_build")

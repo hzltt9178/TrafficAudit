@@ -20,6 +20,19 @@ import os
 import sys
 import time
 
+
+def _configure_utf8_stdio() -> None:
+    """避免英文 Windows 环境下命令行重定向输出中文时报 UnicodeEncodeError。"""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+_configure_utf8_stdio()
+
 # 确保以任意工作目录启动时均可找到同目录模块
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
