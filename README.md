@@ -2,128 +2,187 @@
 
 # TrafficAudit
 
-**A lightweight, local-first Windows network traffic monitor & hourly Excel statistics tool.**
-
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows)](https://github.com/hzltt9178/TrafficAudit)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/hzltt9178/TrafficAudit)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![UI](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
-**English** | [简体中文](./README_CN.md)
+<p>
+  <b>English</b> · <a href="./README_CN.md">简体中文</a> ·
+  <a href="https://github.com/hzltt9178/TrafficAudit/releases">Releases</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/hzltt9178/TrafficAudit/issues">Issues</a>
+</p>
+
+<p>
+  A local Windows 10/11 network traffic counter that sums real external adapters without double-counting proxy/VPN tunnels.<br />
+  It samples once a minute in the background, stores everything in SQLite, and exports hourly 4-column Excel reports.
+</p>
 
 </div>
 
----
+| Jump to | Maintenance & Help |
+| :--- | :--- |
+| [Features](#features) · [Quick Start](#quick-start) · [CLI Usage](#cli) | [Privacy & Local Data](#privacy) · [FAQ](#faq) |
+| [Counting & Export Rules](#export-rules) · [Build EXE](#build) · [Project Structure](#structure) | [Changelog & License](#changelog-license) |
 
-## Overview
+<a id="features"></a>
+## Features
 
-**TrafficAudit** tracks real external network usage on Windows without double-counting virtual proxy/VPN tunnels. It combines a silent background sampling daemon, a minimalist desktop floating widget, a single-screen wide dashboard, and clean hourly Excel report exports — with all data stored strictly on your local machine.
+| | Feature | What it does |
+| :---: | :--- | :--- |
+| 📊 | **Deduplicated traffic counting** | Reads 64-bit byte counters from Windows `iphlpapi.dll` (`GetIfTable2`) across real external adapters (Wi-Fi, Ethernet, USB tethering/cellular). Excludes loopback, VM/local bridges, and virtual TUN/VPN adapters (Mihomo, Clash, WireGuard, OpenVPN, Tailscale, etc.) so traffic is not counted twice. If no physical/USB external adapter is up, `GetBestInterface` falls back to the default-route adapter. You can override per-adapter rules in the UI. |
+| 🔘 | **One-switch daemon & autostart** | Turning on the top-right master switch starts a new session, launches a windowless background sampler (every 60 seconds by default), and adds a current-user Run entry (`HKCU\...\Run\TrafficAudit`, no admin/UAC prompt). Closing the dashboard keeps sampling running across reboots. Turning the switch off runs a final sample, records the end time, and removes autostart. |
+| 🪟 | **Desktop floating widget** | Appears while background monitoring is active, showing total usage and elapsed hours. Drag it anywhere, snap it to screen edges, and its position is saved. It fades out (300 ms) when the dashboard opens, fades back in when closed or minimized, and clicking it brings up the single-instance dashboard. |
+| 📈 | **Wide dashboard** | Refreshes every minute. The chart switches between **Hourly** (drag or mouse-wheel scroll beyond 24 hours) and **Daily** (`Last 7d` / `Last 30d` / `All`), and switches the Y-axis to `MB` when peak usage is under `1 GB`. The right-side query panel searches only the current session with presets (`今日` / `昨日` / `近24h` / `近7天` / `本轮至今`) or custom date + hour bounds. |
+| 🗂️ | **Archived sessions** | Browse past closed sessions from the top **History** button and re-export their hourly Excel reports anytime. |
+| 📄 | **4-column Excel export** | Writes `.xlsx` files with `时段（小时）`, `本机下载(GB)`, `本机上传(GB)`, `本机合计(GB)`, and an automatic `SUM` total row. |
+| 🌓 | **Light / Dark theme** | Cycles between `Auto` (follows Windows), `Light`, and `Dark` with a 350 ms transition across the dashboard, native title bar, and floating widget. |
 
-## Key Features
-
-- **Smart Deduplicated Traffic Counting**: Uses native Windows `iphlpapi.dll` (`GetIfTable2`) 64-bit counters to aggregate real external adapters (Wi-Fi, Ethernet, USB tethering/mobile adapters) while excluding virtual TUN/VPN adapters (e.g., Mihomo, Clash, WireGuard, OpenVPN, Tailscale) so traffic is never double-counted. Users can also inspect and override per-adapter inclusion rules in the UI.
-- **One-Toggle Background Daemon & Autostart**: Flipping the master switch starts a new tracking session, launches the headless background sampler (sampling every 60 seconds), and registers current-user Windows autostart (`HKCU\...\Run`, no UAC prompt required). Closing the dashboard window keeps background tracking running seamlessly across reboots.
-- **Minimalist Desktop Floating Widget**: Appears with a smooth fade-in whenever background monitoring is active, displays total usage and elapsed hours, supports drag-and-edge-snapping with position persistence, fades away automatically when the main dashboard opens, and brings up the single-instance dashboard on a single click.
-- **Wide Single-Screen Control Panel**:
-  - Auto-refreshes every minute with zero scrolling required.
-  - **Traffic Breakdown Chart**: Switch between **Hourly** (with smooth mouse drag & wheel scrolling beyond 24 hours) and **Daily** (`Last 7d` / `Last 30d` / `All`) views; automatically switches Y-axis between `MB` and `GB`.
-  - **Custom Hourly Range Query**: Strictly scoped to the active/latest session (`Today`, `Yesterday`, `Last 24h`, `Last 7d`, `Session to Date`, or custom date + hour bounds) with one-click Excel export.
-  - **Archived Sessions**: Browse and export past closed sessions anytime.
-- **Clean 4-Column Hourly Excel Export (`.xlsx`)**:
-  - Exports `时段（小时）`, `本机下载(GB)`, `本机上传(GB)`, `本机合计(GB)` plus an auto-calculated `SUM` total row on the `小时流量表` sheet.
-  - Truncates the current session to the last completed full hour (marking partial start times on the first hour).
-  - Uses binary gigabytes (`1 GB = 1024^3 bytes`).
-- **Smooth Light / Dark Theme Engine**: Automatically follows Windows system light/dark mode with a 350 ms cross-fade transition (including native Windows title bar theming), or manually cycles between `Auto / Light / Dark`.
-
+<a id="quick-start"></a>
 ## Quick Start
 
-### Option 1: Download Standalone Executable (Recommended)
+### Option 1: Standalone EXE (Recommended)
 
-1. Download the latest `TrafficAudit.exe` from [GitHub Releases](https://github.com/hzltt9178/TrafficAudit/releases).
-2. Place `TrafficAudit.exe` in any dedicated folder and double-click to launch (no Python installation required).
-3. Flip the top-right master switch to start background monitoring; you may then close the main panel and let the desktop floating widget stay with you.
+1. Download `TrafficAudit.exe` from [GitHub Releases](https://github.com/hzltt9178/TrafficAudit/releases).
+2. Put it in its own folder and double-click to run (no Python needed).
+3. Turn on the top-right master switch to start recording. You can then close the main window; background sampling and the floating widget keep running.
 
-> Data files (`traffic.db`, `daemon.log`, and `reports/`) are automatically created in the same folder as `TrafficAudit.exe`.
+> [!NOTE]
+> `traffic.db`, `daemon.log`, and `reports/` are created right next to `TrafficAudit.exe` (not in a temp folder). Keep the executable in a dedicated folder so backing up or removing data is straightforward.
 
 ### Option 2: Run from Source
 
-Requires **Windows 10/11** and **Python 3.10+**:
+Requires **Windows 10/11** and **Python 3.10+**.
 
-```bash
+```powershell
 git clone https://github.com/hzltt9178/TrafficAudit.git
 cd TrafficAudit
 pip install -r requirements.txt
 python main.py
 ```
 
+<a id="cli"></a>
 ## CLI Usage
 
-```bash
-# Launch or bring to front the single-instance control panel
-python main.py
+| Command | Action |
+| :--- | :--- |
+| `python main.py` | Launch or focus the single-instance control panel |
+| `pythonw main.py --daemon` | Run the windowless background sampler (with the floating widget) |
+| `pythonw main.py --daemon --interval 30` | Set sampling interval in seconds (default `60`, clamped to at least `10`) |
+| `python main.py --status` | Print daemon PID, autostart state, and latest session summary |
+| `python main.py --export-session` | Export the current or latest session's hourly Excel report |
+| `python main.py --export-range "2026/12/09 12:00" "2026/12/11 16:00"` | Export a custom hourly range (scoped to the latest session if one exists) |
 
-# Run the headless background sampler (with companion floating widget)
-pythonw main.py --daemon
+> Internal flags (`--panel-open`, `--no-float`, `--float`, `--hidden`) are used by the dashboard and daemon when spawning each other; you normally do not need them.
 
-# Check current daemon, autostart, and latest session status
-python main.py --status
+<a id="export-rules"></a>
+## Counting & Export Rules
 
-# Export the current/latest session hourly Excel report
-python main.py --export-session
+- **Sheet & columns**: Sheet name is `小时流量表` with 4 columns (`时段（小时）`, `本机下载(GB)`, `本机上传(GB)`, `本机合计(GB)`) plus a bottom `=SUM(...)` row.
+- **Unit**: Binary gigabytes (`1 GB = 1024^3 bytes`), rounded to 3 decimal places.
+- **Hour boundaries**:
+  - Session exports include a partial starting hour (labeled with its actual start time) and stop at the last completed full hour.
+  - If a session has not finished its first full hour yet, export refuses and prints the next time you can export.
+- **Range exports**: Sliced into half-open full-hour buckets (`[start, end)`). End time must be later than start time.
+- **Default file names**: Saved under `reports/` as `流量统计_本轮_<start>_至_<end>.xlsx` and `流量统计_区间_<start>_至_<end>.xlsx`.
 
-# Export a custom hourly range Excel report
-python main.py --export-range "2026/12/09 12:00" "2026/12/11 16:00"
-```
+<a id="build"></a>
+## Build Standalone EXE
 
-## Building the Standalone EXE
+Install `PyInstaller` and run the build script:
 
-Install `PyInstaller` and run the included build script (which also generates the multi-resolution `app.ico` and strips unused Qt modules to keep the single-file binary around ~50 MB):
-
-```bash
-pip install -r requirements.txt pyinstaller>=6.0.0
+```powershell
+pip install -r requirements.txt "pyinstaller>=6.0.0"
 python build_exe.py
 ```
 
-The compiled executable will be written to `./TrafficAudit.exe`.
+`build_exe.py` generates a multi-size `app.ico` (`16/32/48/64/256`), builds a single `TrafficAudit.exe` while excluding unused heavy Qt modules (`QtWebEngine`, `QtPdf`, `Qt3D`, `QtMultimedia`, etc.), writes the binary to the repo root, and cleans up temporary build folders.
 
+<a id="structure"></a>
 ## Project Structure
 
 ```text
 TrafficAudit/
-├── .github/workflows/release.yml   # Automated Windows EXE build & release workflow
+├── .github/workflows/release.yml   # GitHub Actions build & release workflow
 ├── ui/
-│   ├── chart_widget.py             # Custom QPainter stacked bar chart (hourly/daily + scroll)
-│   ├── float_window.py             # Frameless translucent desktop floating widget
+│   ├── __init__.py
+│   ├── chart_widget.py             # QPainter stacked bar chart (hourly/daily, scroll, MB/GB)
+│   ├── float_window.py             # Frameless desktop floating widget
 │   ├── history_dialog.py           # Archived sessions viewer & exporter
-│   ├── main_window.py              # Single-screen wide control panel
-│   ├── nic_dialog.py               # Network adapter inspector & inclusion overrides
-│   ├── query_panel.py              # Custom hourly range query & export panel
-│   ├── styles.py                   # Dynamic QSS stylesheet generator
-│   ├── theme.py                    # System theme watcher & smooth cross-fade engine
-│   └── widgets.py                  # Shared UI widgets & export result dialog
-├── autostart.py                    # Windows HKCU Run registry autostart manager
+│   ├── main_window.py              # Wide control panel main window
+│   ├── nic_dialog.py               # Adapter list & inclusion override dialog
+│   ├── query_panel.py              # Hourly range query & export panel
+│   ├── styles.py                   # QSS stylesheet generator
+│   ├── theme.py                    # System theme watcher & transition engine
+│   └── widgets.py                  # Shared widgets & export result dialog
+├── autostart.py                    # HKCU Run registry manager & legacy task cleanup
 ├── build_exe.py                    # Icon generator & PyInstaller single-file packager
 ├── constants.py                    # Shared paths, IPC ports, and unit constants
-├── daemon.py                       # Headless sampling daemon & localhost HTTP IPC server
-├── db.py                           # SQLite storage, schema migration, and aggregation queries
-├── exporter.py                     # 4-column hourly Excel (.xlsx) workbook generator
-├── main.py                         # Unified GUI / daemon / float / CLI entrypoint
-├── net_collector.py                # Windows GetIfTable2 adapter discovery & deduplication
+├── daemon.py                       # Background sampler & localhost HTTP IPC server
+├── db.py                           # SQLite storage, schema migration, and queries
+├── exporter.py                     # 4-column hourly Excel (.xlsx) exporter
+├── main.py                         # GUI / daemon / float / CLI entrypoint
+├── net_collector.py                # GetIfTable2 adapter discovery & deduplication
 ├── requirements.txt                # Runtime Python dependencies
-├── CHANGELOG.md                    # Release history
+├── CHANGELOG.md                    # Release history (in Chinese)
 └── LICENSE                         # MIT License
 ```
 
-## Privacy & Local Storage
+<a id="privacy"></a>
+## Privacy & Local Data
 
-- **100% Local**: TrafficAudit does not connect to any remote server, does not collect telemetry, and does not send any network traffic.
-- All statistics are stored locally in `traffic.db` (SQLite), runtime logs in `daemon.log`, and exported spreadsheets in `reports/`.
-- Local IPC between the dashboard, daemon, and floating widget binds strictly to `127.0.0.1` (`SO_EXCLUSIVEADDRUSE`).
+- **No external network calls**: TrafficAudit does not contact remote servers, collect telemetry, check for updates, or upload data. `urllib.request` is only used to talk to localhost with system proxies bypassed.
+- **Local IPC ports**: The daemon listens on `127.0.0.1:47821` and the floating widget on `127.0.0.1:47822`, both with `SO_EXCLUSIVEADDRUSE`.
+- **Files created** (next to `TrafficAudit.exe` in packaged mode, or in the repo root when running from source):
+  - `traffic.db` — SQLite traffic database
+  - `traffic.db.v1.bak` — automatic backup created when migrating from the old schema
+  - `daemon.log` — background sampler log
+  - `reports/` — exported `.xlsx` reports
 
-## Changelog
+<a id="faq"></a>
+## FAQ
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full release history.
+<details>
+<summary><b>Does closing the dashboard stop tracking?</b></summary>
 
-## License
+No. As long as the top-right master switch is on, closing the window only closes the UI; the background daemon keeps sampling and the floating widget stays visible. Flip the master switch off to stop the daemon and close the current session.
 
-This project is licensed under the [MIT License](./LICENSE).
+</details>
+
+<details>
+<summary><b>Will Clash / Mihomo / VPN traffic be double-counted?</b></summary>
+
+No by default. Only real external adapters (physical Wi-Fi, Ethernet, USB tethering/cellular) are included, while virtual TUN/VPN adapters are excluded. If you manually enable a tunnel adapter in the adapter dialog, watch out for double counting.
+
+</details>
+
+<details>
+<summary><b>Why can't I export right after starting a session?</b></summary>
+
+Session reports only include full completed hours. Until the first full hour passes, there is nothing to export, and the dialog tells you when export becomes available.
+
+</details>
+
+<details>
+<summary><b>Does it inspect or upload my browsing activity?</b></summary>
+
+No. It only reads per-adapter byte counters — not URLs, domains, or packet contents — and makes no outbound requests.
+
+</details>
+
+<details>
+<summary><b>How do I turn off autostart and uninstall cleanly?</b></summary>
+
+1. Open the dashboard and turn the top-right master switch off. This stops the daemon, removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\TrafficAudit`, and attempts to delete any legacy `TrafficAudit` scheduled task.
+2. Delete the program folder (including `traffic.db`, `daemon.log`, and `reports/`) if you don't need old records — otherwise back up `traffic.db` and `reports/` first.
+
+> Note: If a legacy scheduled task named `TrafficAudit` requires admin rights to remove, the app warns you when toggling off. Run `schtasks /delete /tn TrafficAudit /f` in an elevated terminal once.
+
+</details>
+
+<a id="changelog-license"></a>
+## Changelog & License
+
+- Changelog: [CHANGELOG.md](./CHANGELOG.md) (written in Chinese)
+- License: [MIT License](./LICENSE)
