@@ -527,6 +527,9 @@ def record_samples(
                 "SELECT include_in_total FROM nic_registry WHERE nic_name=?", (name,)
             ).fetchone()
             counted = int(reg["include_in_total"]) if reg is not None else 0
+            # 样本保存采样时的智能默认口径，不固化人工覆盖。
+            # 汇总查询动态应用当前覆盖，恢复默认后各历史样本回到原自动口径。
+            default_counted = int(reading.get("default_include", 0) or 0)
 
             conn.execute(
                 """INSERT INTO nic_samples
@@ -534,7 +537,7 @@ def record_samples(
                     raw_recv, raw_sent, counted)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (session_id, ts, ts[:13], ts[:10], name,
-                 d_recv, d_sent, raw_recv, raw_sent, counted),
+                 d_recv, d_sent, raw_recv, raw_sent, default_counted),
             )
 
             if counted == 1:
